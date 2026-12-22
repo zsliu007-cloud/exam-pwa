@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="试卷分析">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="英语试卷高频核心词与固定短语分析：上传 docx 或拍照，自动统计词频、释义、题型与板块定位。">
+<title>英语试卷高频词分析</title>
+<link rel="manifest" href="./manifest.webmanifest?v=__BUILD__">
+<link rel="apple-touch-icon" href="./icons/icon-180.png?v=__BUILD__">
+<link rel="icon" type="image/png" href="./icons/icon-192.png?v=__BUILD__">
+<style id="appStyle">__CSS__</style>
+</head>
+<body>
+
+<div id="updateBar" class="updatebar">
+  <span>新版本已就绪</span>
+  <button id="reloadBtn" type="button">立即刷新</button>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">卷</span>
+    <div><b>英语试卷高频词分析</b><small>四级 · 六级 · 考研</small></div>
+  </div>
+  <span id="verBadge" class="ver">v__VERSION__</span>
+</header>
+
+<nav class="tabs">
+  <button class="navbtn active" data-go="analyze" type="button">分析</button>
+  <button class="navbtn" data-go="result" type="button">结果</button>
+  <button class="navbtn" data-go="settings" type="button">设置</button>
+</nav>
+
+<main>
+
+  <!-- ============ 分析 ============ -->
+  <section id="view-analyze" class="view active">
+
+    <div class="card">
+      <h3><span class="num">1</span>选择试卷</h3>
+      <div id="dropZone" class="dropzone">
+        <div class="big">上传试卷 / 拍照 / 从相册选图</div>
+        <div class="sub">支持 .docx、.pdf、.txt；扫描版 PDF 与图片会先转成文字再分析</div>
+        <div class="pickrow">
+          <button class="btn" type="button" onclick="document.getElementById('fileDocx').click()">
+            <span class="ico">📄</span>选择文件
+          </button>
+          <button class="btn" type="button" onclick="document.getElementById('fileCamera').click()">
+            <span class="ico">📷</span>拍照
+          </button>
+          <button class="btn" type="button" onclick="document.getElementById('fileAlbum').click()">
+            <span class="ico">🖼️</span>相册
+          </button>
+        </div>
+        <input id="fileDocx" type="file" accept=".docx,.pdf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" multiple>
+        <input id="fileCamera" type="file" accept="image/*" capture="environment">
+        <input id="fileAlbum" type="file" accept="image/*" multiple>
+      </div>
+
+      <div style="margin-top:12px">
+        <div id="inputList"></div>
+        <div id="previewWrap" style="display:none"></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:6px">
+          <button id="btnClearInputs" class="btn ghost small" type="button">清空列表</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><span class="num">2</span>分析选项</h3>
+      <div class="opts">
+        <div class="opt">
+          <div>
+            <div class="lbl">高频阈值</div>
+            <div class="desc">出现次数 ≥ 该值才算核心词（默认 3；一套卷子读得越细，这个数越有意义）</div>
+          </div>
+          <input id="minFreqTop" class="numinput" type="number" min="2" max="20" step="1" value="3" inputmode="numeric">
+        </div>
+        <div class="opt">
+          <div>
+            <div class="lbl">生成全文词汇表</div>
+            <div class="desc">额外输出所有出现过 ≥1 次的词，方便二刷核查</div>
+          </div>
+          <label class="switch"><input id="chkFullVocab" type="checkbox" checked><span></span></label>
+        </div>
+        <div class="opt">
+          <div>
+            <div class="lbl">生成板块导读</div>
+            <div class="desc">让模型给每个板块一句话主题 + 复习提示</div>
+          </div>
+          <label class="switch"><input id="chkSectionDigest" type="checkbox" checked><span></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="startbar">
+      <button id="btnStart" class="btn primary" type="button">开始分析</button>
+    </div>
+
+    <div id="progress" class="card progress" style="display:none"></div>
+  </section>
+
+  <!-- ============ 结果 ============ -->
+  <section id="view-result" class="view">
+    <div id="resultEmpty" class="card empty">还没有分析结果。到「分析」页选择试卷后开始。</div>
+
+    <div id="resultBody" style="display:none">
+      <div id="resultMeta" class="resultmeta"></div>
+      <div id="statCards" class="statcards"></div>
+
+      <div class="exportbar">
+        <button class="exportbtn" data-kind="html" type="button">导出网页</button>
+        <button class="exportbtn" data-kind="docx" type="button">导出 Word</button>
+        <button class="exportbtn" data-kind="md" type="button">导出 Markdown</button>
+        <button class="exportbtn" data-kind="csv" type="button">导出 CSV</button>
+        <button class="exportbtn" data-kind="json" type="button">导出 JSON</button>
+        <button class="exportbtn" data-kind="text" type="button">导出原文</button>
+      </div>
+
+      <div class="card">
+        <h3>板块统计</h3>
+        <div class="tablewrap">
+          <table id="sectionTable" class="tbl-sections">
+            <thead><tr><th>板块</th><th>字符数</th><th>词次</th><th>不同单词</th><th>主题</th><th>复习提示</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>核心词汇</h3>
+        <div class="searchrow">
+          <input id="query" class="searchbox" type="search" placeholder="搜索单词或中文释义…" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <span id="wordCount" class="count"></span>
+        </div>
+        <div id="typeTabs" class="typebar"></div>
+        <p class="scrollhint">按题型筛选：点按钮只看该题型出现的词；同一单词可出现在多个题型里</p>
+        <div class="tablewrap">
+          <table id="wordTable" class="tbl-words">
+            <colgroup><col style="width:3.5%"><col style="width:12%"><col style="width:6.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:18%"><col style="width:14%"><col style="width:13.5%"><col style="width:13.5%"></colgroup>
+            <thead><tr>
+              <th data-sort="index">#</th>
+              <th data-sort="lemma">单词</th>
+              <th>词性</th>
+              <th data-sort="count">本卷<br>次数</th>
+              <th>核心词<br>频度</th>
+              <th>中文释义</th>
+              <th>词形变化</th>
+              <th>题型</th>
+              <th>板块分布</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="freqnote">
+          「核心词频度」依据<strong>《英语四级核心词》《英语六级核心词》两本词表</strong>（共 3239 词，已离线内嵌）分级：
+          在<strong>四级核心</strong>词表里的记「四级核心」，只在<strong>六级核心</strong>词表里的记「六级核心」，
+          两本核心词表都没收录、但属<strong>通用高频前 6000 名</strong>的记「基础词」，以上都没有的记「超纲」。
+          词性、中文释义若能在词表里查到就直接用词表原文，查不到才调用模型补全。
+          <strong>这是考纲核心词表，不是真题逐篇词频统计</strong>——它反映「这个词属于四级/六级核心词汇」，
+          不表示在 2021–2025 真题里出现了几次；同级别内按本卷次数排序。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>核心短语 <span id="phraseCount" class="dim"></span></h3>
+        <p class="scrollhint">只收录动词短语、介词搭配、固定表达等真正的固定搭配；本卷没有命中就留空</p>
+        <div class="tablewrap">
+          <table id="phraseTable" class="tbl-phrases">
+            <colgroup><col style="width:4%"><col style="width:26%"><col style="width:34%"><col style="width:8%"><col style="width:14%"><col style="width:14%"></colgroup>
+            <thead><tr><th>#</th><th>短语</th><th>中文释义</th><th>次数</th><th>题型</th><th>板块分布</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="allWrap" class="card" style="display:none">
+        <h3>全文词汇表 <span id="allCount" class="dim"></span></h3>
+        <div class="tablewrap">
+          <table id="allTable">
+            <thead><tr><th>#</th><th>单词</th><th>词性</th><th>释义</th><th>次数</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 设置 ============ -->
+  <section id="view-settings" class="view">
+    <div class="card">
+      <h3>模型接口</h3>
+      <div class="field">
+        <label for="provider">服务商</label>
+        <select id="provider" class="input">
+          <option value="modelscope">魔搭 ModelScope（免费）</option>
+          <option value="openrouter">OpenRouter（免费）</option>
+          <option value="siliconflow">硅基流动 SiliconFlow</option>
+          <option value="deepseek">DeepSeek（付费）</option>
+          <option value="custom">自定义（OpenAI 兼容接口）</option>
+        </select>
+        <div id="providerTip" class="hint"></div>
+        <div id="proxyWarn" class="warnbox" style="display:none"></div>
+      </div>
+      <div class="field">
+        <label for="apiKey">API Key</label>
+        <div class="inputrow">
+          <input id="apiKey" class="input" type="password" placeholder="把 Key 粘贴到这里" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button id="btnShowKey" class="btn small" type="button">显示</button>
+        </div>
+        <div id="keyHint" class="note"></div>
+      </div>
+      <div class="field">
+        <label for="model">模型</label>
+        <input id="model" class="input" list="modelList" autocapitalize="off" spellcheck="false" placeholder="模型名">
+        <datalist id="modelList"></datalist>
+        <div class="note">下拉里是推荐值，也可以直接输入服务商支持的其它模型名。</div>
+      </div>
+      <div class="field">
+        <label for="baseUrl">接口地址</label>
+        <input id="baseUrl" class="input" type="url" placeholder="https://api-inference.modelscope.cn/v1" autocapitalize="off" spellcheck="false">
+        <div class="note">切换服务商会自动填好。自定义服务商时填接口根地址（到 /v1 为止）。</div>
+      </div>
+      <div class="field">
+        <label for="imageDetail">图片精度</label>
+        <select id="imageDetail" class="input">
+          <option value="high">high（默认，字更清楚）</option>
+          <option value="low">low（省 token，小字可能认错）</option>
+          <option value="original">original（原图，最贵）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="pdfMaxPages">扫描版 PDF 最多识别页数</label>
+        <input id="pdfMaxPages" class="input" type="number" min="1" max="40" step="1" inputmode="numeric">
+        <div class="note">扫描件按页转图，页数越多越慢、越费额度。默认 16 页。</div>
+      </div>
+      <div class="field">
+        <label for="minFreqSet">高频阈值</label>
+        <input id="minFreqSet" class="input" type="number" min="2" max="20" step="1" inputmode="numeric">
+      </div>
+      <div class="opt" style="margin-bottom:12px">
+        <div class="lbl">生成全文词汇表</div>
+        <label class="switch"><input id="chkFullVocab" type="checkbox" checked><span></span></label>
+      </div>
+      <div class="opt" style="margin-bottom:12px">
+        <div class="lbl">生成板块导读</div>
+        <label class="switch"><input id="chkSectionDigest" type="checkbox" checked><span></span></label>
+      </div>
+      <button id="btnTest" class="btn" type="button">测试连接</button>
+      <div id="testOut" class="hint"></div>
+    </div>
+
+    <div class="card">
+      <h3>数据与版本</h3>
+      <div class="field">
+        <div id="cacheInfo" class="note"></div>
+      </div>
+      <div class="field">
+        <div id="versionInfo" class="note"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="btnClearCache" class="btn small" type="button">清除词条缓存</button>
+        <button id="btnResetAll" class="btn small ghost" type="button">清空全部本地数据</button>
+      </div>
+    </div>
+
+    <div class="card help">
+      <h3>使用说明</h3>
+      <h4>第一次使用（免费方案）</h4>
+      <ol>
+        <li><b>想用智谱 GLM-4.7-Flash</b>：去 <span class="kbd">bigmodel.cn</span> 建 API Key；再把「接口地址」改成你的 Cloudflare Worker 代理地址（代码见项目 <span class="kbd">tools/worker-zhipu.js</span>，免费 10 万次/天）。智谱官方接口不允许网页直连，必须中转。</li>
+        <li><b>不想搭代理</b>：服务商切「魔搭 ModelScope」，去 <span class="kbd">modelscope.cn</span> 注册（需实名）复制访问令牌，粘贴后点「测试连接」。</li>
+        <li>到「分析」页选文件 / 拍照 / 上传 PDF，点「开始分析」，等进度条走完。</li>
+        <li>免费额度：魔搭 2000 次/天；智谱 flash 系列本身免费，走自家代理不另计费。</li>
+      </ol>
+      <h4>想换别家模型</h4>
+      <ul>
+        <li>「设置 → 服务商」里可以切 OpenRouter（<span class="kbd">nvidia/nemotron-3.5-super-vl:free</span> 等免费模型）、硅基流动、DeepSeek，或任何 OpenAI 兼容接口。</li>
+        <li>切换后会自动填好接口地址与模型名，只需要换成那家的 Key。</li>
+      </ul>
+      <h4>扫描版 PDF</h4>
+      <ul>
+        <li>文字版 PDF 直接抽文字；几乎没有文字层的扫描件会逐页转图，用视觉模型识别后再分析。</li>
+        <li>页数多会慢一些，可在设置里改「最多识别页数」（默认 16 页）。</li>
+      </ul>
+      <h4>在 iPad 上添加到主屏幕</h4>
+      <ol>
+        <li>用 Safari 打开本页网址。</li>
+        <li>点地址栏右侧的「分享」按钮 →「添加到主屏幕」。</li>
+        <li>之后从桌面图标进入，就是全屏无地址栏的独立 App。</li>
+      </ol>
+      <h4>关于核心词频度</h4>
+      <ul>
+        <li>「核心词频度」依据《英语四级核心词》《英语六级核心词》两本词表（共 3239 词，已离线内嵌），显示「四级核心 / 六级核心 / 基础词 / 超纲」。</li>
+        <li>词性与中文释义只要在这两本词表里查到，就直接用词表原文，不再调用模型；查不到的才发给模型补全。</li>
+        <li>这是<b>考纲核心词表分级</b>，衡量的是「这个词属于哪一档词汇」，不是 2021–2025 真题逐篇统计的出现次数。</li>
+      </ul>
+      <h4>隐私</h4>
+      <ul>
+        <li>API Key 与词条缓存只存在本机浏览器；试卷内容只会发给你在设置里选定的模型服务商。</li>
+        <li>本应用没有后端服务器，部署在静态托管上，没有数据库。</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>__JS__</script>
+</body>
+</html>

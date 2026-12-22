@@ -1,0 +1,8 @@
+dist/
+index.html
+sw.js
+manifest.webmanifest
+icons/*.png
+__pycache__/
+*.log
+.env
