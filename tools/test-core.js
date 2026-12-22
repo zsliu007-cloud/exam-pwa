@@ -100,7 +100,7 @@ check('核心词均为 ≥3 次', a.core.every((w) => w.count >= a.minFreq));
 const listenText = [
   'Part I Writing',
   'Directions: Write an essay on the topic of online education and student learning habits today.',
-  'Part II Listening Comprehension',
+  'PartⅡ Listening Comprehension (30 minutes)',
   'Section A',
   'Directions: In this section you will hear two long conversations.',
   '1.',

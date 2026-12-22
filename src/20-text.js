@@ -368,6 +368,8 @@ function stripDirectionsBoiler(s) {
 /** 去掉说明性行与纯选项行，保留正文与板块标题 */
 function cleanText(text) {
   let s = text.replace(/\r\n?/g, '\n').replace(/[\u00a0\u3000]/g, ' ');
+  // 全角罗马数字（PartⅡ）归一化，否则 Part 标题识别不到、整段并入上一板块
+  s = s.replace(/[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ]/g, (c) => ({ 'Ⅰ':'I','Ⅱ':'II','Ⅲ':'III','Ⅳ':'IV','Ⅴ':'V','Ⅵ':'VI','Ⅶ':'VII','Ⅷ':'VIII','Ⅸ':'IX','Ⅹ':'X','Ⅺ':'XI','Ⅻ':'XII' }[c]));
   CONTRACTIONS.forEach(([re, rep]) => { s = s.replace(re, rep); });
   const out = [];
   // 听力板块在试卷上通常只有选项、没有原文：选项行若按其他板块那样删掉，
