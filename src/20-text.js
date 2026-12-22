@@ -370,9 +370,16 @@ function cleanText(text) {
   let s = text.replace(/\r\n?/g, '\n').replace(/[\u00a0\u3000]/g, ' ');
   CONTRACTIONS.forEach(([re, rep]) => { s = s.replace(re, rep); });
   const out = [];
+  // 听力板块在试卷上通常只有选项、没有原文：选项行若按其他板块那样删掉，
+  // 整个 Part II 会变成空板块被并入上一段，板块统计里就看不到听力。
+  // 所以进入听力 Part 后保留选项行（去掉 A) 前缀），到下一个非听力 Part 退出。
+  let inListening = false;
   for (const raw of s.split('\n')) {
     const line = raw.replace(/\s+$/g, '');
     if (!line.trim()) { out.push(''); continue; }
+    if (/^\s*(?:Part|PART|part)\s*(?:[IVXLC]+|\d+)\b/.test(line) || /^\s*第[一二三四五六七八九十]+\s*(?:部分|节)/.test(line)) {
+      inListening = /listening|听力/i.test(line);
+    }
     if (RE_DIRECTIONS.test(line)) {
       const body = stripDirectionsBoiler(line.replace(RE_DIRECTIONS, ' '));
       if (body.length >= 12) out.push(DIRECTIONS_MARK + body);
@@ -380,7 +387,11 @@ function cleanText(text) {
     }
     if (INSTRUCTION_PATTERNS.some((re) => re.test(line))) continue;
     // 纯选项行：A) xxx  B) xxx  C) xxx  D) xxx
-    if (/^\s*[A-D]\s*[\.\)、]\s*\S/.test(line) && !/[.!?]\s+[A-Z]/.test(line)) continue;
+    // 听力例外：选项是听力板块在卷面上仅有的文字，保留并去掉选项字母
+    if (/^\s*[A-D]\s*[\.\)、]\s*\S/.test(line) && !/[.!?]\s+[A-Z]/.test(line)) {
+      if (inListening) out.push(line.replace(/^\s*[A-D]\s*[\.\)、]\s*/, ''));
+      continue;
+    }
     out.push(line);
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n');

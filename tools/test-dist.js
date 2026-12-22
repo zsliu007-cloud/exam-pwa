@@ -28,7 +28,7 @@ const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
 const htmlBuild = (html.match(/APP_BUILD\s*=\s*'([^']+)'/) || [])[1] || '';
 const swBuild = (sw.match(/'([0-9]+\.[0-9]+\.[0-9]+\.[0-9a-f]{8})'/) || [])[1] || '';
-ok('index.html 有构建号 ' + htmlBuild, /^1\.3\.0\.[0-9a-f]{8}$/.test(htmlBuild));
+ok('index.html 有构建号 ' + htmlBuild, /^1\.3\.\d+\.[0-9a-f]{8}$/.test(htmlBuild));
 ok('sw.js 构建号与页面一致 (' + swBuild + ')', swBuild === htmlBuild, swBuild + ' vs ' + htmlBuild);
 
 // ---------- 3. 页面结构 ----------

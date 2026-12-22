@@ -19,7 +19,7 @@ import sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "src")
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 
 
 def read(path):

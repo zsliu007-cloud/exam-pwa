@@ -97,6 +97,24 @@ const byLemma = new Map(a.words.map((w) => [w.lemma, w]));
 check('student 计数 ≥ 8', (byLemma.get('student') || {}).count >= 8, String((byLemma.get('student') || {}).count));
 check('learn 合并了 learning/learned', (byLemma.get('learn') || {}).count >= 6, String((byLemma.get('learn') || {}).count));
 check('核心词均为 ≥3 次', a.core.every((w) => w.count >= a.minFreq));
+const listenText = [
+  'Part I Writing',
+  'Directions: Write an essay on the topic of online education and student learning habits today.',
+  'Part II Listening Comprehension',
+  'Section A',
+  'Directions: In this section you will hear two long conversations.',
+  '1.',
+  'A) The man wants to borrow a book about online education.',
+  'B) The woman suggests studying in the library every morning.',
+  'C) They plan to visit the museum together this weekend.',
+  'D) The professor cancelled the lecture on digital learning.',
+  'Part III Reading Comprehension',
+  'Section A',
+  'Online education helps students learn at their own pace and review difficult lessons repeatedly.',
+].join('\n');
+const la = api.analyzeDocs([{ name: 'listen.docx', text: listenText }], { minFreq: 3 });
+check('听力板块出现（选项保留）', la.sections.some((s) => s.type === 'listening' && s.words > 10),
+  la.sections.map((s) => s.label + '=' + s.type + '/' + s.words).join(' | '));
 const stopLeak = a.core.filter((w) => api.STUDY_STOPWORDS.has(w.lemma)).map((w) => w.lemma);
 check('核心词不含虚词（the/be/of 等）', stopLeak.length === 0, stopLeak.join(', '));
 check('没有 "hous"/"mak" 这类残缺词干',
