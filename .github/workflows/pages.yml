@@ -1,0 +1,43 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore PNG icons (stored as base64 text)
+        run: |
+          for f in icons/*.png.b64; do base64 -d "$f" > "${f%.b64}"; done
+          rm icons/*.png.b64
+          ls -l icons
+      - name: Build
+        run: |
+          python3 build.py
+          python3 tools/make_dist.py
+          node tools/test-core.js
+          node tools/test-dist.js
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
